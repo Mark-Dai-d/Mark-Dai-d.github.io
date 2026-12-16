@@ -3,11 +3,12 @@
 const $ = s => document.querySelector(s);
 const root = $('#app'), modal = $('#modal');
 const ABCD = ['A','B','C','D'];
-const years = [2025,2024,2023,2022,2021];
+const years = [2026,2025,2024,2023,2022,2021];
 const duration = 90 * 60 * 1000;
 const roman = '一二三四五六七八九十';
 const title = y => y === 2021 ? '综合行政能力测验' : y < 2024 ? '综合能力测试' : '行政职业能力测验';
-const heading = y => y === 2021 ? '2021 年广东省选调生和急需紧缺专业公务员招录笔试' : y + ' 年度广东省选调应届优秀大学毕业生笔试';
+const heading = y => y === 2026 ? '2026 年广东省选调优秀大学毕业生考试'
+  : y === 2021 ? '2021 年广东省选调生和急需紧缺专业公务员招录笔试' : y + ' 年度广东省选调应届优秀大学毕业生笔试';
 const types = {
   常识判断:'请运用基本常识分析，从四个选项中选出最符合题意的一项。',
   逻辑填空:'根据题目要求，在四个选项中选出一个最恰当的答案。',
@@ -21,7 +22,8 @@ const types = {
   资料分析:'请根据给定资料进行分析、比较和计算，选出最符合题意的一项。'
 };
 function groups(y) {
-  const defs = y === 2025 ? [[1,0],[16,1],[21,2],[31,3],[36,4],[46,5],[51,6],[56,7],[76,8],[86,9]]
+  const defs = y === 2026 ? [[1,0],[16,1],[21,2],[31,6],[36,5],[46,7],[66,8],[71,3],[76,4],[86,9]]
+    : y === 2025 ? [[1,0],[16,1],[21,2],[31,3],[36,4],[46,5],[51,6],[56,7],[76,8],[86,9]]
     : y === 2024 ? [[1,0],[16,1],[21,2],[31,4],[41,6],[46,3],[51,5],[61,7],[81,8],[86,9]]
     : y === 2022 ? [[1,0],[41,8],[51,1],[67,2],[86,9]]
     : [[1,0],[41,1],[y === 2021 ? 56 : 58,2],[76,8],[86,9]];
@@ -106,7 +108,7 @@ function popup(title,body,actions='',cls=''){
 function close(){if(modal.open)modal.close()}
 function help(){
   popup('考试须知',`<ol class="rules">
-    <li><b>选择整卷</b>五套题均为单项选择，每套 100 题，模拟时长统一为 90 分钟。开始后持续计时，刷新或切换页面不会暂停。</li>
+    <li><b>选择整卷</b>每套试卷含 100 道单选题，模拟时长统一为 90 分钟。开始后持续计时，刷新或切换页面不会暂停。</li>
     <li><b>选择答案</b>点击题目选项或下方 A–D 作答，再次选择可取消。点题号可跳转，星标用于稍后检查。配图可点击放大。</li>
     <li><b>整卷交卷</b>手动交卷前可检查未答题，到时自动交卷。交卷后可按题型查看得分，逐题核对答案和解析。</li>
     <li><b>计分说明</b>按资料答案每题 1 分，未答 0 分。报告另列剔除争议题后的正确率。题目来自历年回忆卷，缺项已作标注，部分解析为补写，成绩仅供练习参考。</li>
@@ -130,7 +132,8 @@ const gradient='<svg class="defs" aria-hidden="true" width="0" height="0"><defs>
 function paperRow(y){
   const r=runs.find(r=>r.year===y),ongoing=r&&!r.submitted;
   const name=y+' 年广东选调生'+(y>2023?'行测':'综合能力')+'真题';
-  const areas=(y>2023?'常识判断 · 言语理解 · 数量关系 · 判断推理 · 科学推理 · 资料分析':y===2022?'常识判断 · 科学推理 · 言语理解 · 资料分析':'常识判断 · 言语理解 · 科学推理 · 资料分析');
+  const areas=y===2026?'常识判断 · 言语理解 · 判断推理 · 数量关系 · 资料分析'
+    : y>2023?'常识判断 · 言语理解 · 数量关系 · 判断推理 · 科学推理 · 资料分析':y===2022?'常识判断 · 科学推理 · 言语理解 · 资料分析':'常识判断 · 言语理解 · 科学推理 · 资料分析';
   const state=ongoing?'已答 '+answered(r)+' / 100':r?'已完成':'未开始';
   return `<div class="paper-row">${docIcon()}<div class="paper-desc">
     <h3>${name}</h3><p>${areas}</p></div>
@@ -147,7 +150,7 @@ function home(tab='home'){
       <h1>广东选调历年真题</h1>
       <div class="features"><span>${icon('exam')}每卷 100 题</span><i></i><span>${icon('time')}限时 90 分钟</span><i></i><span>${icon('circle')}交卷看解析</span></div>
     </div></section>
-    <section class="paper-list"><div class="section-title"><h2>选择试卷 <small>共 5 套</small></h2>
+    <section class="paper-list"><div class="section-title"><h2>选择试卷 <small>共 ${years.length} 套</small></h2>
       ${btn('sort',icon('sort',16)+(asc?'年份从早到晚':'年份从新到旧'),'subtle sort')}</div>
       <div class="paper-box">${(asc?[...years].reverse():years).map(paperRow).join('')}</div>
     </section>`:historyPanel()}
@@ -168,7 +171,7 @@ function choose(y){
   if(old)return start(y,old);
   popup('确认开始考试',`<div class="chosen">${icon('exam',25)}<div><strong>${y} 年广东选调生 · ${title(y)}</strong><p>100 道单选题　 /　90 分钟</p></div></div>
     <p class="warning">开始后将持续计时，离开页面不会暂停。到时自动交卷，交卷后查看成绩和逐题解析。</p>
-    <p class="muted">本卷按回忆版整理，补编内容会在题目中标明。</p>`,btn('close','取消','plain')+btn('begin:'+y,'开始答题 '+icon('arrow',17),'primary'));
+    <p class="muted">${y===2026?'本卷按网络整理版的参考答案计分，逐题解析为补写。交卷后可单独复核争议题。':'本卷按回忆版整理，补编内容会在题目中标明。'}</p>`,btn('close','取消','plain')+btn('begin:'+y,'开始答题 '+icon('arrow',17),'primary'));
 }
 async function start(y,old){
   const v=++version;
