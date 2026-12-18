@@ -118,8 +118,8 @@ function help(){
 function shell(tab){
   return `<header class="top"><div class="wrap header-inner">
     <button data-do="home" class="brand"><img src="logo.svg" alt="">广东选调模拟机考系统</button>
-    <nav>${btn('home','试卷中心',tab==='home'?'active':'')}${btn('history','考试记录',tab==='history'?'active':'')}</nav>
-    <div class="tools">${btn('help',icon('book',17)+'考试须知','help')}<i></i>${btn('profile','<img src="avatar.svg" alt=""><span>'+esc(prefs.name)+'</span>'+icon('down',14),'profile','aria-label="考生信息"')}</div>
+    <nav>${btn('home','试卷中心',tab==='home'?'active':'')}${btn('practice','专项训练',tab==='practice'?'active':'')}${btn('history','考试记录',tab==='history'?'active':'')}</nav>
+    <div class="tools">${btn('help',icon('book',17)+(tab==='practice'?'训练说明':'考试须知'),'help')}<i></i>${btn('profile','<img src="avatar.svg" alt=""><span>'+esc(prefs.name)+'</span>'+icon('down',14),'profile','aria-label="考生信息"')}</div>
     </div></header>`;
 }
 function person(){
@@ -142,6 +142,7 @@ function paperRow(y){
   </div>`;
 }
 function home(tab='home'){
+  if(location.hash.startsWith('#practice'))history.replaceState(null,'',location.pathname+location.search);
   ++version;close();expire();mode=tab;run=paper=sol=null;
   document.title='广东选调模拟机考系统';
   document.body.className='lobby';
@@ -403,13 +404,13 @@ function review(f,i){
   workspace();
 }
 function settings(){
-  popup(isReview()?'阅读设置':'考试设置',`
+  popup(mode==='practice'?'训练设置':isReview()?'阅读设置':'考试设置',`
     <div class="pref"><b>题目缩放</b><div>${ib('smaller','minus','缩小','plain adjust')}<span id="scale">${prefs.zoom}%</span>${ib('bigger','plus','放大','plain adjust')}</div></div>
     <div class="pref"><b>题面颜色</b><div>${[['green','护眼绿'],['white','白色'],['beige','暖黄']].map(([k,label])=>btn('tone:'+k,label,'swatch '+k,'aria-pressed="'+(prefs.tone===k)+'"')).join('')}</div></div>
     ${document.fullscreenEnabled?'<div class="pref"><b>全屏模式</b>'+btn('full',icon(document.fullscreenElement?'shrink':'full')+(document.fullscreenElement?'退出全屏':'进入全屏'),'link')+'</div>':''}
     <div class="shortcuts">${icon('keyboard')}${isReview()?'← → 切换题目':'A–D 作答　← → 切题　M 标记'}</div>
-    ${isReview()?'':'<p class="muted">返回试卷中心后，计时仍将继续，到时自动交卷。</p>'}`,
-    btn('home',icon('home',16)+'试卷中心','plain')+btn('close',isReview()?'继续查看':'继续答题','primary'));
+    ${isReview()||mode==='practice'?'':'<p class="muted">返回试卷中心后，计时仍将继续，到时自动交卷。</p>'}`,
+    (mode==='practice'?btn('practice',icon('grid',16)+'专项训练','plain'):btn('home',icon('home',16)+'试卷中心','plain'))+btn('close',isReview()?'继续查看':'继续答题','primary'));
 }
 function viewImage(el){
   const pic=el.querySelector('img');
@@ -423,11 +424,13 @@ function scaleImage(n){
 }
 const guard=()=>mode==='exam'||isReview();
 function dispatch(action,el){
+  if(action.startsWith('p:'))return practice.action(action);
   const [act,value,num]=action.split(':');
   switch(act){
     case 'home':case 'history':home(act);break;
     case 'sort':asc=!asc;home();break;
-    case 'help':help();break;
+    case 'practice':practice.open();break;
+    case 'help':mode==='practice'?practice.help():help();break;
     case 'profile':person();break;
     case 'save-name':prefs.name=$('#name').value.trim()||'模拟考生';write('prefs',prefs);close();$('.profile span').textContent=prefs.name;break;
     case 'choose':choose(+value);break;
@@ -474,6 +477,7 @@ document.addEventListener('keydown',e=>{
     if(e.key==='Enter'&&e.target.id==='name')dispatch('save-name');
     return;
   }
+  if(mode==='practice')return practice.keydown(e);
   if(!guard()||e.altKey||e.metaKey||e.ctrlKey||e.target.tagName==='SELECT')return;
   const k=e.key.toUpperCase();
   if(k==='ESCAPE')return $('.desk-body').classList.remove('open');
@@ -506,5 +510,25 @@ const active=runs.find(r=>r.id===sessionStorageRead()&&!r.submitted);
 function sessionStorageRead(){try{return sessionStorage.getItem(prefix+'open')}catch{return null}}
 function pageFocus(){try{if(mode==='exam'&&run)sessionStorage.setItem(prefix+'open',run.id);else sessionStorage.removeItem(prefix+'open')}catch{}}
 window.addEventListener('pagehide',pageFocus);
-if(active)start(active.year,active);else home();
+const practice=createPractice({
+  root, $, read, write, btn, ib, icon, shell, esc, picture, para, popup, close, toast, applyPrefs, ABCD,
+  enter(){
+    ++version;close();expire();mode='practice';run=paper=sol=null;
+    $('#toast').hidden=true;
+    return version;
+  },
+  current:v=>mode==='practice'&&v===version,
+  available:()=>local
+});
+function practiceRoute(){
+  if(/^#practice(?:\/|$)/.test(location.hash)) {
+    practice.open(...location.hash.slice(1).split('/').slice(1));
+    return true;
+  }
+  return false;
+}
+window.addEventListener('hashchange',()=>{if(!practiceRoute()&&mode==='practice')home()});
+if(!practiceRoute()){
+  if(active)start(active.year,active);else home();
+}
 })();
