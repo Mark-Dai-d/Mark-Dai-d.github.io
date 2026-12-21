@@ -109,3 +109,32 @@
  .sp-body .section-title h2{font-size:16px}
  .sp-hero .features span:first-child{display:none}
 }
+/* Source selection within the reasoning bank */
+.sp-badge{display:inline-flex;vertical-align:middle;letter-spacing:0;font-size:12px;font-weight:500;margin:-3px 0 0 10px;border-radius:5px;padding:3px 8px;background:#f0ebff;color:#6945ba}
+.sp-series{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0 0}
+.sp-series button{gap:12px;border:1px solid #dce5f1;background:#fff;border-radius:10px;padding:16px 7px;line-height:1.5;font-size:16px;color:#405574}
+.sp-series span{color:#687994;font-size:13px}
+.sp-series button:hover{border-color:#a7c7ee}
+.sp-series button[aria-pressed=true]{border-color:#4585df;box-shadow:inset 0 0 0 1px #4585df;background:#e9f2ff;color:#125fc7}
+.sp-series button[aria-pressed=true] span{color:#2a68b8}
+.sp-shared{margin:16px 0 0}
+.sp-desk .reason .pic{margin:.4em 0}
+.sp-desk .reason br:has(+.pic),.sp-desk .reason .pic+br{display:none}
+@media(max-width:900px){
+ .sp-series button{flex-direction:column;gap:3px;font-size:15px;padding-block:11px}
+}
+@media(max-width:540px){
+ .sp-series{gap:6px;margin:12px 0 0}
+ .sp-series button{font-size:13px;padding:10px 0;border-radius:8px}
+ .sp-series span{font-size:12px}
+ .sp-series+.section-title{margin-top:14px}
+ .sp-resume{white-space:normal;text-align:left}
+ .sp-body .sp-sets .sp-title p{line-height:1.5}
+}
+@media(max-width:375px){
+ .sp-series button{font-size:12px}
+ .sp-series span{font-size:11px}
+ .sp-series{gap:4px}
+}
+
+@media(max-width:390px){.sp-body .ring strong{font-size:22px}}
