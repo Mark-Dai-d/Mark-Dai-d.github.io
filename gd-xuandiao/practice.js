@@ -7,6 +7,9 @@ function createPractice(ui){
     {id:'sprint',name:'2027 判断冲刺'},
     {id:'papers',name:'2027 套卷刷题'}
   ];
+  const mathSeries=[series[0],{id:'course',name:'数量关系通关课'},{id:'extra',name:'补充练习'}];
+  const seriesFor=id=>id==='math'?mathSeries:id==='reasoning'?series:[];
+  const isPaper=id=>id==='papers'||id==='course';
   function makeSubject([id,name,desc,color,path,titles]){
     const groups=[],parts=[];
     const add=(source,order,title,kind,ids,label)=>groups.push({
@@ -40,6 +43,22 @@ function createPractice(ui){
         add('papers',i,'判断推理套卷'+(i===1?'一':'二'),'综合',ids,'套卷'+(i===1?'一':'二'));
       }
       parts.push({file:'reasoning-2027',offset:baseCount,size:total-baseCount});
+    }
+    if(id==='math'){
+      // Keep questions shared across papers in both sets but count them only once.
+      const labels='一 二 三 四 五 六 七 八 九 十 十一 十二 十三 十四 十五 十六 十七 十八 十九 二十'.split(' ');
+      for(const [i,label] of labels.entries()){
+        const order=i+1, title='组卷'+label;
+        const ids=Array.from({length:15},(_,j)=>{
+          if(order===8&&j===12)return groups[titles.length+1].ids[12]; // Paper 2, Q13
+          if(order===10&&j===13)return 55; // Base group 6, Q6
+          return total++;
+        });
+        add('course',order,title,'综合',ids,title);
+      }
+      add('extra',1,'数学运算补充练习','数学运算',range(total,8),'补充练习');
+      total+=8;
+      parts.push({file:'math-course',offset:baseCount,size:total-baseCount});
     }
     return {id,name,desc,color,path,groups,total,parts};
   }
@@ -77,10 +96,10 @@ function createPractice(ui){
   }
   function help(){
     popup('专项训练说明',`<ol class="rules">
-      <li><b>分组练习</b>基础练习每组 10 题，判断冲刺分为 13 节，判断套卷每套 35 题。所有练习不限时。训练进度和模考记录分开保存。</li>
+      <li><b>分组练习</b>基础练习每组 10 题，判断冲刺分为 13 节，判断套卷每套 35 题。数量关系通关课每套 15 题，另有 8 道补充题。所有练习不限时。训练进度和模考记录分开保存。</li>
       <li><b>逐题解析</b>选择后点「确认答案」立即看解析。确认前可以改选，确认后本次答案锁定。</li>
       <li><b>组末批改</b>全组答完再提交，提交前可以检查和修改答案。</li>
-      <li><b>复习</b>答错的题自动收进对应板块，重做答对后移出。标记题由你手动增删。统计按每题最近一次批改结果计算。冲刺和套卷有 1 道相同题目，进度只计一次，分组成绩分别保留。</li>
+      <li><b>复习</b>答错的题自动收进对应板块，重做答对后移出。标记题由你手动增删。统计按每题最近一次批改结果计算。同一板块里的重复题只计一次进度，各组分别计分。</li>
       <li><b>资料说明</b>部分计算式已转写，原题涉及时政、政策及统计数据时，请按材料所述时期作答。</li>
     </ol><div class="shortcuts">${icon('keyboard')} A–D 选择　← → 切题　M 标记</div>`,btn('close','我知道了','primary'));
   }
@@ -125,7 +144,7 @@ function createPractice(ui){
     const latest=rows.filter(x=>x.active).sort((a,b)=>b.active[1].time-a.active[1].time)[0];
     const cards=rows.map(({s,r,done,wrong,active})=>`
       <article class="sp-card" style="--accent:${s.color}">
-        <div class="sp-card-heading">${symbol(s)}<div><h3>${s.name}${s.id==='reasoning'?'<span class="sp-badge">2027 新题</span>':''}</h3><p>${s.desc}</p></div></div>
+        <div class="sp-card-heading">${symbol(s)}<div><h3>${s.name}${s.id==='reasoning'?'<span class="sp-badge">2027 新题</span>':s.id==='math'?'<span class="sp-badge">新增 20 套</span>':''}</h3><p>${s.desc}</p></div></div>
         <div class="sp-track-text"><span>已练 <b>${done}</b> / ${s.total} 题</span><span>${s.groups.length} 组</span></div>
         <div class="sp-track"><i style="width:${100*done/s.total}%"></i></div>
         <div class="sp-card-actions">
@@ -148,9 +167,10 @@ function createPractice(ui){
     const {name,id,total}=subject;
     const {done,correct,wrong}=stats(rec);
     const list=collection(),tabs=kinds();
-    const switcher=id!=='reasoning'?'':`<div class="sp-series" role="group" aria-label="选择判断推理资料">${series.map(({id,name})=>{
+    const collections=seriesFor(id);
+    const switcher=!collections.length?'':`<div class="sp-series" role="group" aria-label="选择${name}资料">${collections.map(({id,name})=>{
       const sets=subject.groups.filter(g=>g.source===id),n=sets.reduce((sum,g)=>sum+g.ids.length,0);
-      return btn('p:series:'+id,'<b>'+name+'</b><span>'+sets.length+(id==='papers'?' 套':' 组')+' · '+n+' 题</span>','','aria-pressed="'+(source===id)+'"');
+      return btn('p:series:'+id,'<b>'+name+'</b><span>'+sets.length+(isPaper(id)?' 套':' 组')+' · '+n+' 题</span>','','aria-pressed="'+(source===id)+'"');
     }).join('')}</div>`;
     const filters=tabs.length>2?`<div class="sp-tabs">${tabs.map((t,i)=>btn('p:filter:'+i,t||'全部',filter===t?'chosen':'')).join('')}</div>`:'';
     const selected=list.filter(g=>!filter||filter===g.kind);
@@ -159,6 +179,7 @@ function createPractice(ui){
       const state=r?.done?'答对 '+r.ok.filter(Boolean).length+' / '+n+' 题':
         !r?n+' 题':r.mode==='step'?'已确认 '+r.ok.filter(x=>x!==null).length+' / '+n:'已答 '+r.a.filter(Boolean).length+' / '+n;
       const desc=source==='sprint'?kind+' · 冲刺第 '+order+' 组':source==='papers'?'图形 10 题 · 类比 5 题 · 逻辑 20 题':
+        source==='course'?'数字推理 5 题 · 数学运算 10 题':source==='extra'?'原题本第 8–15 题 · 答案另行推算':
         label+'　'+(r?feedbackName(r.mode):'第 '+(ids[0]+1)+'–'+(ids[n-1]+1)+' 题');
       return `<div class="sp-row"><span class="sp-index">${serial(order)}</span>
         <div class="sp-title"><h3>${title}</h3><p>${desc}</p></div>
@@ -174,10 +195,11 @@ function createPractice(ui){
         return btn('p:pool:'+id+':'+k,icon(i?'star':'refresh',16)+(run&&!run.done?'继续'+(i?'标记练习':'错题重练'):labels[k]+' '+n),'plain',n||run&&!run.done?'':'disabled');
       }).join('')}</div></section>
       ${switcher}
-      <div class="section-title"><h2>${source==='papers'?'选择套卷':'选择分组'} <small>共 ${selected.length} ${source==='papers'?'套':'组'}</small></h2>${modes()}</div>
+      <div class="section-title"><h2>${isPaper(source)?'选择套卷':'选择分组'} <small>共 ${selected.length} ${isPaper(source)?'套':'组'}</small></h2>${modes()}</div>
       <p class="sp-hint">${feedback()==='step'?'每题确认后查看解析':'答完本组后统一提交批改'}，已开始的练习保留原方式。</p>
       ${filters}<section class="paper-box sp-sets">${groups}</section>
-      ${source!=='base'?'<p class="sp-hint sp-shared">冲刺和套卷有 1 道相同的题目，进度只计一次，各组分别计分。</p>':''}`);
+      ${source==='course'?'<p class="sp-hint sp-shared">组卷八、组卷十各有 1 题与其他练习重复。进度只计一次，各套分别计分。</p>':''}
+      ${id==='reasoning'&&source!=='base'?'<p class="sp-hint sp-shared">冲刺和套卷有 1 道相同的题目，进度只计一次，各组分别计分。</p>':''}`);
   }
   function remember(edit){
     const r=records(subject);
@@ -196,7 +218,7 @@ function createPractice(ui){
     if(!subject){point();view='list';dashboard();return}
     rec=records(subject);
     const target=subject.groups[Number(g)-1];
-    source=target?.source||(id==='reasoning'&&series.some(s=>s.id===g)?g:'base');
+    source=target?.source||(seriesFor(id).some(s=>s.id===g)?g:'base');
     if(!validSet(subject,g)||!rec.sets[g]){
       point(subject.id+(source==='base'?'':'/'+source));view='topic';topic();return;
     }
@@ -237,6 +259,7 @@ function createPractice(ui){
   }
   function areaName(id,i){
     const g=subject.groups[Number(group)-1];
+    if(g?.source==='course')return i<5?'数字推理':'数学运算';
     if(g?.source==='papers')return i<10?'图形推理':i<15?'类比推理':'逻辑判断';
     if(g)return g.title;
     const ref=subject.groups.find(x=>x.ids.includes(id));
@@ -272,8 +295,9 @@ function createPractice(ui){
     const {ids,i,done}=set,n=ids.length,indices=positions(),at=indices.indexOf(i),grade=set.mode==='step'||done;
     const side=$('#side'),top=side.querySelector('.side-scroll')?.scrollTop||0;
     const progress=grade?set.ok.filter(x=>x!==null).length:count();
-    const sections=subject.groups[group-1]?.source==='papers'?
-      ['图形推理','类比推理','逻辑判断'].map(name=>[name,indices.filter(j=>areaName(ids[j],j)===name)]):
+    const paper=subject.groups[group-1]?.source;
+    const areas=paper==='course'?['数字推理','数学运算']:paper==='papers'?['图形推理','类比推理','逻辑判断']:null;
+    const sections=areas?areas.map(name=>[name,indices.filter(j=>areaName(ids[j],j)===name)]):
       [[setName(group),indices]];
     side.innerHTML=`<div class="side-head"><strong>答题卡</strong><span>${progress} / ${n}</span>${ib('hide-side','x','收起答题卡','mobile-nav')}</div>
       <div class="mini-progress"><i style="width:${100*progress/n}%"></i></div>
@@ -324,7 +348,7 @@ function createPractice(ui){
         const k=ABCD[j],text='<span>'+k+'.</span><span>'+para(o)+'</span>';
         return locked?'<div class="choice '+(k===a.key?'correct':k===set.a[i]?'incorrect':'')+'">'+text+'</div>':btn('p:pick:'+k,text,'choice');
       }).join('')}</div>
-      ${locked?`<article class="analysis"><div class="analysis-heading"><b>${icon('book',18)}答案解析</b><span>${a.adapted?'据资料整理':'资料解析'}</span></div>
+      ${locked?`<article class="analysis"><div class="analysis-heading"><b>${icon('book',18)}答案解析</b><span>${a.authored?'补写解析':a.adapted?'据资料整理':'资料解析'}</span></div>
         <div class="keyline">参考答案 <strong>${a.key}</strong>　你的答案 <strong class="${status(i)}">${set.a[i]}</strong></div>
         ${a.dispute?'<div class="note">原资料存在争议，按配套答案批改，建议复核。</div>':''}
         <div class="reason">${explanation(a)}</div>${picture(a.image,'sol','解析配图，点击放大')}</article>`:''}`;
@@ -391,7 +415,7 @@ function createPractice(ui){
       </section>
       <div class="section-title"><h2>答题情况 <small>点题号看解析</small></h2></div>
       <div class="paper-box sp-results">${items}</div>
-      <div class="sp-complete">${btn('p:again:'+group,icon('refresh',16)+'再练一遍','plain')}${hasNext?btn('p:start:'+(Number(group)+1),(source==='papers'?'下一套 ':'下一组 ')+icon('next',16),'primary'):btn('practice','其他板块','primary')}</div>`);
+      <div class="sp-complete">${btn('p:again:'+group,icon('refresh',16)+'再练一遍','plain')}${hasNext?btn('p:start:'+(Number(group)+1),(isPaper(source)?'下一套 ':'下一组 ')+icon('next',16),'primary'):btn('practice','其他板块','primary')}</div>`);
   }
   function action(code){
     const [,act,value,arg]=code.split(':');
