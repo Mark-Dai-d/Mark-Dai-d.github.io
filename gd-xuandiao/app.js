@@ -6,27 +6,18 @@ const ABCD = ['A','B','C','D'];
 const years = [2026,2025,2024,2023,2022,2021];
 const duration = 90 * 60 * 1000;
 const roman = '一二三四五六七八九十';
-// Theory IDs are distinct from calendar years. The two modes share the same exam record.
+// Keep original IDs and section boundaries for older attempts in exam history.
 const theory = {
-  1:{title:'新时代思想与全面从严治党',summary:'二十届五中全会 · 中国式现代化 · 高质量发展 · 治国理政',
+  1:{title:'新时代思想与全面从严治党',
     sections:[[1,'全面从严治党'],[17,'理论与现代化'],[32,'人民立场与改革'],[38,'高质量发展'],[59,'教育科技人才'],[65,'民主与法治'],[76,'文化与民生'],[85,'生态与安全'],[90,'国防与统一'],[95,'外交与党建']]},
-  2:{title:'马克思主义与党史',summary:'唯物论 · 辩证法 · 认识论 · 唯物史观 · 政治经济学 · 党史',
+  2:{title:'马克思主义与党史',
     sections:[[1,'理论渊源与唯物论'],[13,'唯物辩证法'],[25,'实践与认识'],[31,'原理应用'],[34,'唯物史观'],[39,'政治经济学'],[50,'建党与大革命'],[65,'革命道路与长征'],[77,'抗战与解放战争'],[87,'新中国与改革开放']]},
-  3:{title:'广东政策与重要时政',summary:'省政府工作报告 · 高质量发展大会 · 考察广东 · 国内外重要会议',
+  3:{title:'广东政策与重要时政',
     sections:[[1,'广东发展成效'],[18,'规划与工作部署'],[37,'高质量发展大会'],[50,'考察广东'],[66,'建党与科技创新'],[72,'人工智能与科研'],[78,'党建与集体学习'],[88,'纪念讲话'],[92,'上合与金砖合作'],[98,'广东时政']]}
 };
 const theoryIds=Object.keys(theory).map(Number);
 const series=y=>'政治理论卷'+roman[y-1];
 const label=y=>theory[y]?series(y)+' · '+title(y):y+' 年 · '+title(y);
-const isTheoryList=()=>location.hash==='#politics';
-function catalogButton(politics){
-  const [name,count]=politics?['政治理论',theoryIds.length]:['历年真题',years.length];
-  return btn(politics?'politics':'past',name+'<span>'+count+'</span>','catalog-btn','aria-pressed="'+(politics===isTheoryList())+'"');
-}
-function catalog(politics){
-  history.replaceState(null,'',location.pathname+location.search+(politics?'#politics':''));
-  home();
-}
 const title = y => theory[y]?.title || examTitle(y);
 const examTitle = y => y === 2021 ? '综合行政能力测验' : y < 2024 ? '综合能力测试' : '行政职业能力测验';
 const heading = y => theory[y] ? '广东选调 · '+series(y) : y === 2026 ? '2026 年广东省选调优秀大学毕业生考试'
@@ -141,10 +132,10 @@ function popup(title,body,actions='',cls=''){
 function close(){if(modal.open)modal.close()}
 function help(){
   popup('考试须知',`<ol class="rules">
-    <li><b>选择整卷</b>每卷含 100 道单选题。政治理论卷不限时，可分次作答，需手动交卷。历年真题限时 90 分钟，中途离开仍继续计时，到时自动交卷。</li>
+    <li><b>选择整卷</b>历年真题每卷含 100 道单选题，限时 90 分钟，中途离开仍继续计时，到时自动交卷。</li>
     <li><b>选择答案</b>点击题目选项或下方 A–D 作答，再次选择可取消。点题号可跳转，星标用于稍后检查。配图可点击放大。</li>
     <li><b>整卷交卷</b>手动交卷前可检查未答题。交卷后可按题型查看得分，逐题核对答案和解析。</li>
-    <li><b>计分说明</b>每题 1 分，未答 0 分。历年真题按回忆卷整理，部分解析为补写。政治理论模拟卷依据课件编写，时政和数据以课件所述时期为准。</li>
+    <li><b>计分说明</b>每题 1 分，未答 0 分。历年真题按回忆卷整理，部分解析为补写。政治理论请在「专项训练」中按考点练习，不限时。</li>
     <li><b>记录保存在本机</b>同一浏览器保留最近 60 次考试，清除网站数据后记录将丢失。请勿同时在多个标签页作答。</li>
    </ol><div class="shortcuts">${icon('keyboard')} A–D 作答　← → 切题　M 标记</div>`,btn('close','我知道了','primary'));
 }
@@ -164,8 +155,8 @@ function docIcon(){
 const gradient='<svg class="defs" aria-hidden="true" width="0" height="0"><defs><linearGradient id="docBlue" x1=".1" y1="0" x2=".8" y2="1"><stop stop-color="#66b3ff"/><stop offset="1" stop-color="#2074ee"/></linearGradient></defs></svg>';
 function paperRow(y){
   const r=runs.find(r=>r.year===y),ongoing=r&&!r.submitted;
-  const name=theory[y]?'卷'+roman[y-1]+'　'+title(y):y+' 年广东选调生'+(y>2023?'行测':'综合能力')+'真题';
-  const areas=theory[y]?theory[y].summary:y===2026?'常识判断 · 言语理解 · 判断推理 · 数量关系 · 资料分析'
+  const name=y+' 年广东选调生'+(y>2023?'行测':'综合能力')+'真题';
+  const areas=y===2026?'常识判断 · 言语理解 · 判断推理 · 数量关系 · 资料分析'
     : y>2023?'常识判断 · 言语理解 · 数量关系 · 判断推理 · 科学推理 · 资料分析':y===2022?'常识判断 · 科学推理 · 言语理解 · 资料分析':'常识判断 · 言语理解 · 科学推理 · 资料分析';
   const state=ongoing?'已答 '+answered(r)+' / 100':r?'已完成':'未开始';
   return `<div class="paper-row">${docIcon()}<div class="paper-desc">
@@ -177,18 +168,18 @@ function paperRow(y){
 function home(tab='home'){
   if(location.hash.startsWith('#practice'))history.replaceState(null,'',location.pathname+location.search);
   ++version;close();expire();mode=tab;run=paper=sol=null;
-  const politics=isTheoryList();
-  const list=politics?theoryIds:asc?[...years].reverse():years;
-  document.title=(politics?'政治理论 · ':'')+'广东选调模拟机考系统';
+  const list=asc?[...years].reverse():years;
+  document.title='广东选调模拟机考系统';
   document.body.className='lobby';
   root.innerHTML=shell(tab)+`<main class="wrap lobby-body">${gradient}
     ${tab==='home'?`<section class="hero"><div class="hero-text">
-      <h1>${politics?'政治理论模拟卷':'广东选调历年真题'}</h1>
-      <div class="features"><span>${icon('exam')}每卷 100 题</span><i></i><span>${icon('time')}${politics?'不限时':'限时 90 分钟'}</span><i></i><span>${icon('circle')}交卷看解析</span></div>
+      <h1>广东选调历年真题</h1>
+      <div class="features"><span>${icon('exam')}每卷 100 题</span><i></i><span>${icon('time')}限时 90 分钟</span><i></i><span>${icon('circle')}交卷看解析</span></div>
     </div></section>
     <section class="paper-list"><div class="section-title catalog-bar">
-      <div class="catalog-switch" role="group" aria-label="选择试卷类别">${catalogButton(false)}${catalogButton(true)}</div>
-      ${politics?'<small>共 300 题 · 解析附课件页码</small>':btn('sort',icon('sort',16)+(asc?'年份从早到晚':'年份从新到旧'),'subtle sort')}</div>
+      <h2>选择试卷 <small>共 ${years.length} 套</small></h2>
+      ${btn('p:topic:politics','政治理论专项'+icon('next',15),'link')}
+      ${btn('sort',icon('sort',16)+(asc?'年份从早到晚':'年份从新到旧'),'subtle sort')}</div>
       <div class="paper-box">${list.map(paperRow).join('')}</div>
     </section>`:historyPanel()}
     <p class="footnote">${icon('safety',16)}${local?'作答进度与考试记录仅保存在当前浏览器':'当前浏览器未开启本地存储，请保持本页开启'}</p>
@@ -203,14 +194,16 @@ function historyPanel(){
     ${r.submitted?btn('report:'+r.id,'查看报告','plain'):btn('resume:'+r.id,'继续考试','primary')}</div>`).join(''):`<div class="empty">${icon('history',44)}<h3>还没有考试记录</h3><p>完成整卷考试后，可以在这里回看成绩和解析。</p>${btn('home','选择试卷','primary')}</div>`}</section>`;
 }
 function choose(y){
+  if(theory[y])return practice.open('politics');
   expire();
   const old=runs.find(r=>r.year===y&&!r.submitted);
   if(old)return start(y,old);
-  popup('确认开始考试',`<div class="chosen">${icon('exam',25)}<div><strong>${theory[y]?label(y):y+' 年广东选调生 · '+title(y)}</strong><p>100 道单选题　 /　${theory[y]?'不限时':'90 分钟'}</p></div></div>
-    <p class="warning">${theory[y]?(local?'进度保存在当前浏览器，可随时离开并继续作答。':'当前浏览器无法保存进度，请保持本页开启。')+'手动交卷后查看成绩和逐题解析。':'开始后将持续计时，离开页面不会暂停。到时自动交卷，交卷后查看成绩和逐题解析。'}</p>
-    <p class="muted">${theory[y]?'依据《2027 广东省考政治理论全梳理》编写。请看清“正确”或“不正确”的要求，每题仅选一项。时政与数据按课件所述时期作答。':y===2026?'本卷按网络整理版的参考答案计分，逐题解析为补写。交卷后可单独复核争议题。':'本卷按回忆版整理，补编内容会在题目中标明。'}</p>`,btn('close','取消','plain')+btn('begin:'+y,'开始答题 '+icon('arrow',17),'primary'));
+  popup('确认开始考试',`<div class="chosen">${icon('exam',25)}<div><strong>${y+' 年广东选调生 · '+title(y)}</strong><p>100 道单选题　 /　90 分钟</p></div></div>
+    <p class="warning">开始后将持续计时，离开页面不会暂停。到时自动交卷，交卷后查看成绩和逐题解析。</p>
+    <p class="muted">${y===2026?'本卷按网络整理版的参考答案计分，逐题解析为补写。交卷后可单独复核争议题。':'本卷按回忆版整理，补编内容会在题目中标明。'}</p>`,btn('close','取消','plain')+btn('begin:'+y,'开始答题 '+icon('arrow',17),'primary'));
 }
 async function start(y,old){
+  if(theory[y]&&!old)return practice.open('politics');
   const v=++version;
   close();loading('正在载入 '+(theory[y]?series(y):y+' 年试卷')+'…');
   try{
@@ -428,7 +421,7 @@ async function report(r){
        let z=stat(range(g.start,g.end));
        return `<tr><td>${g.name}</td><td>${z.right} / ${z.total}</td><td>${z.wrong}</td><td>${z.blank}</td><td><span class="bar"><i style="width:${z.rate}%"></i></span>${z.rate}%</td><td>${btn('review:all:'+(g.start-1),'查看','link','aria-label="查看'+g.name+'解析"')}</td></tr>`;
       }).join('')}</tbody></table></div>
-     <div class="replay">${btn('choose:'+r.year,icon('refresh',16)+'重新考试','plain')}${btn('history','考试记录','primary')}</div>
+     <div class="replay">${theory[r.year]?btn('p:topic:politics',icon('grid',16)+'政治理论专项','plain'):btn('choose:'+r.year,icon('refresh',16)+'重新考试','plain')}${btn('history','考试记录','primary')}</div>
      </main>`;
     window.scrollTo(0,0);
   }catch(err){fail(err,'report:'+r.id)}
@@ -465,7 +458,6 @@ function dispatch(action,el){
   const [act,value,num]=action.split(':');
   switch(act){
     case 'home':case 'history':home(act);break;
-    case 'politics':case 'past':catalog(act==='politics');break;
     case 'sort':asc=!asc;home();break;
     case 'practice':practice.open();break;
     case 'help':mode==='practice'?practice.help():help();break;
@@ -549,7 +541,7 @@ function sessionStorageRead(){try{return sessionStorage.getItem(prefix+'open')}c
 function pageFocus(){try{if(mode==='exam'&&run)sessionStorage.setItem(prefix+'open',run.id);else sessionStorage.removeItem(prefix+'open')}catch{}}
 window.addEventListener('pagehide',pageFocus);
 const practice=createPractice({
-  root, $, read, write, btn, ib, icon, shell, esc, picture, para, popup, close, toast, applyPrefs, ABCD,
+  root, $, read, write, fetchData, btn, ib, icon, shell, esc, picture, para, popup, close, toast, applyPrefs, ABCD,
   enter(){
     ++version;close();expire();mode='practice';run=paper=sol=null;
     $('#toast').hidden=true;
@@ -559,14 +551,18 @@ const practice=createPractice({
   available:()=>local
 });
 function practiceRoute(){
+  if(location.hash==='#politics'){
+    practice.open('politics');
+    return true;
+  }
   if(/^#practice(?:\/|$)/.test(location.hash)) {
     practice.open(...location.hash.slice(1).split('/').slice(1));
     return true;
   }
   return false;
 }
-window.addEventListener('hashchange',()=>{if(!practiceRoute()&&(mode==='practice'||mode==='home'||isTheoryList()))home()});
+window.addEventListener('hashchange',()=>{if(!practiceRoute()&&(mode==='practice'||mode==='home'))home()});
 if(!practiceRoute()){
-  if(active&&!!theory[active.year]===isTheoryList())start(active.year,active);else home();
+  if(active)start(active.year,active);else home();
 }
 })();

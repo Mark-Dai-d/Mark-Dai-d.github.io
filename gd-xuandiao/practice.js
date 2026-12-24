@@ -8,13 +8,89 @@ function createPractice(ui){
     {id:'papers',name:'2027 套卷刷题'}
   ];
   const mathSeries=[series[0],{id:'course',name:'数量关系通关课'},{id:'extra',name:'补充练习'}];
-  const seriesFor=id=>id==='math'?mathSeries:id==='reasoning'?series:[];
+  // Stable question numbers across the three original banks. Append new groups
+  // rather than renumbering them, as group numbers are used in saved attempts.
+  const politics=[
+    {id:'base',name:'党的建设',topics:[
+      ['全面从严治党','中央全会、党的自我革命与基本原则',[16,10,9,15,14,97]],
+      ['党性修养与组织建设','理论学习、民主集中制与干部队伍',[3,8,13,1,4,11]],
+      ['纪律建设与反腐败','依规治党、监督体系与管党治党责任',[5,6,7,2,12]],
+      ['新时代党的建设思想','“十四个坚持”与党建工作要求',[279,284,280,278]]
+    ]},
+    {id:'thought',name:'新时代思想',topics:[
+      ['理论体系与方法论','两个结合、十个明确与六个必须坚持',[24,21,22,19,20,28,29,31]],
+      ['中国式现代化','基本路线、中心任务与党的领导',[18,25,23,17,27,30,26]],
+      ['人民立场与深化改革','群众路线、共同富裕与改革方法',[32,35,33,37,34,36,58]],
+      ['新发展理念与新发展格局','高质量发展、双循环与供需关系',[47,57,56,54,40]],
+      ['社会主义基本经济制度','所有制、收入分配与市场机制',[41,45,53,46,55,48]],
+      ['现代化产业体系','实体经济与新质生产力',[52,49,42,44,51]],
+      ['乡村振兴与区域发展','农业强国、新型城镇化与空间布局',[38,43,39,50]],
+      ['教育、科技、人才','教育强国、科研创新与人才培养',[61,62,63,60,59,64]],
+      ['全过程人民民主','人民代表大会制度、协商民主与基层自治',[65,68,75,71,72,69]],
+      ['统一战线与法治建设','民族工作、统一战线与全面依法治国',[74,67,73,66,70]],
+      ['文化建设','文化自信、精神谱系与中华文明',[77,78,83,84,81]],
+      ['民生保障与社会治理','就业、收入、公共服务与人民健康',[80,82,76,79]],
+      ['生态文明与国家安全','生态保护、发展与安全、风险防范',[85,88,86,87,89]],
+      ['国防建设与祖国统一','强军目标、一国两制与港澳治理',[92,93,94,91,90]],
+      ['中国特色大国外交','对外关系布局、全球倡议与全球治理',[96,99,95,100,98]]
+    ]},
+    {id:'marx',name:'马克思主义',topics:[
+      ['马克思主义的创立','时代背景、理论来源与鲜明特征',[104,106,103,112]],
+      ['唯物论','哲学基本问题、物质、运动与意识',[101,110,105,108,102,109,107,111]],
+      ['辩证法与矛盾分析','联系与发展、矛盾规律及其应用',[124,113,120,121,123,132,116,131]],
+      ['辩证法的规律与范畴','质量互变、辩证否定与基本范畴',[118,122,114,115,117,119,133]],
+      ['认识论','实践、认识发展的过程与真理检验',[130,125,129,126,127,128]],
+      ['唯物史观','生产关系、社会基本矛盾与人民群众',[134,135,137,138,136]],
+      ['商品与价值','商品二因素、劳动二重性与价值量',[140,146,149,148,144]],
+      ['货币、资本与剩余价值','货币职能、资本增殖与剩余价值计算',[147,145,141,142,143,139]]
+    ]},
+    {id:'history',name:'中共党史',topics:[
+      ['建党历程','五四运动、早期组织、中共一大和二大',[164,160,158,155,161,152,153,162,156]],
+      ['大革命时期','国共合作、工人运动与中共五大',[151,157,163,154,159,150]],
+      ['革命道路的探索','武装起义、井冈山道路与古田会议',[165,166,169,174,176]],
+      ['红军长征','长征路线、遵义会议与长征精神',[168,170,172,175,171,173,167]],
+      ['抗日战争','抗日民族统一战线、延安整风与中共七大',[186,180,181,177,185,178,183]],
+      ['解放战争与新中国成立','三大战役、抗美援朝与社会主义改造',[179,184,182,192,193,189,195]],
+      ['改革开放与现代化建设','十一届三中全会、南方谈话与发展战略',[190,196,197,191,188]],
+      ['党的理论创新与战略部署','党的指导思想、历史决议与党的二十大',[200,199,194,198,187]]
+    ]},
+    {id:'guangdong',name:'广东政策',topics:[
+      ['省政府工作报告 · 2025 年回顾','经济运行、科技创新与县域经济',[212,210,211,204,214,201]],
+      ['“十四五”发展成就','经济结构、大湾区建设、开放与民生',[205,217,208,213,206,202,207,209,216]],
+      ['“十五五”规划与发展目标','发展定位、主要目标与工作原则',[215,203,227,235,226]],
+      ['2026 年经济工作部署','实体经济、产业布局、内需与开放',[230,233,234,236,220,231,218,229,228]],
+      ['2026 年城乡发展与民生','百千万工程、海洋强省与政府建设',[223,232,221,222,219,224,225]],
+      ['高质量发展大会 · 产业融合','大会主题、现代化产业体系与两业融合',[247,237,244,245,238,248,246]],
+      ['高质量发展大会 · 企业创新','产业集群、企业培育与人才集聚',[242,243,239,240,249,241]],
+      ['2025 年考察广东','规划部署、改革开放与组织保障',[261,251,252,264,265,258]],
+      ['横琴与粤港澳大湾区','横琴开发、深中通道与湾区互联互通',[256,250,259,257,260]],
+      ['广东高质量发展实践','粮食安全、水资源配置与产业科技创新',[255,263,254,253,262]]
+    ]},
+    {id:'current',name:'重要时政',topics:[
+      ['重要纪念讲话','建党纪念、理论创新与全面建设小康社会',[270,269,266,288,289,290,291]],
+      ['科技创新与基础研究','科技强国、科研机制与人才培养',[268,271,267,277,272,273]],
+      ['人工智能与未来产业','人工智能治理、技术攻关与产业政策',[276,274,275,286,281,287]],
+      ['防灾减灾救灾','风险防范、协同联动与灾后安置',[285,282,283]],
+      ['上合组织与金砖合作','区域合作、多边机制与全球发展',[296,294,295,292,297,293]],
+      ['广东时政','区域联动、县域经济与绿色转型',[300,299,298]]
+    ]}
+  ];
+  const seriesFor=id=>id==='politics'?politics:id==='math'?mathSeries:id==='reasoning'?series:[];
   const isPaper=id=>id==='papers'||id==='course';
   function makeSubject([id,name,desc,color,path,titles]){
     const groups=[],parts=[];
-    const add=(source,order,title,kind,ids,label)=>groups.push({
-      source,order,title,kind,ids,label,number:groups.length+1
+    const add=(source,order,title,kind,ids,label,subtitle)=>groups.push({
+      source,order,title,kind,ids,label,subtitle,number:groups.length+1
     });
+    if(id==='politics'){
+      for(const section of politics){
+        section.topics.forEach(([title,subtitle,ids],i)=>{
+          add(section.id,i+1,title,section.name,ids.map(n=>n-1),title,subtitle);
+        });
+      }
+      for(let n=1;n<=3;n++)parts.push({theory:n,offset:(n-1)*100,size:100});
+      return {id,name,desc,color,path,groups,total:300,parts};
+    }
     titles.forEach((title,i)=>add('base',i+1,title,title,range(i*10,10),'第 '+(i+1)+' 组'));
     const baseCount=titles.length*10;
     parts.push({file:id,offset:0,size:baseCount});
@@ -63,6 +139,7 @@ function createPractice(ui){
     return {id,name,desc,color,path,groups,total,parts};
   }
   const subjects=[
+    ['politics','政治理论','党的建设、理论、党史、广东政策与时政','#c24343','M5 22V3m0 1c5-4 9 4 15 0v11c-6 4-10-4-15 0',[]],
     ['knowledge','常识判断','理论时政、经济、人文与法律','#206cdd','M3 5q5-2 9 1 4-3 9-1v15q-5-2-9 1-4-3-9-1zM12 6v15M6 9l3 1M6 13l3 1',
       ['哲学与社会实践','理论与政策','时政热点','国家治理','党的建设与发展','政治与经济','经济与文化','人文与历史','历史文化','地理与法律','法律常识']],
     ['verbal','言语理解','逻辑填空、片段阅读与语句表达','#098679','M4 3h16v14H10l-5 4v-4H3V4q0-1 1-1ZM7 8h9M7 12h6',
@@ -97,6 +174,7 @@ function createPractice(ui){
   function help(){
     popup('专项训练说明',`<ol class="rules">
       <li><b>分组练习</b>基础练习每组 10 题，判断冲刺分为 13 节，判断套卷每套 35 题。数量关系通关课每套 15 题，另有 8 道补充题。所有练习不限时。训练进度和模考记录分开保存。</li>
+      <li><b>政治理论</b>从六个专题中选择考点练习。题目依据《2027 广东省考政治理论全梳理》编写，解析附课件页码。原政治理论整卷仍可在「考试记录」中继续作答或查看报告。</li>
       <li><b>逐题解析</b>选择后点「确认答案」立即看解析。确认前可以改选，确认后本次答案锁定。</li>
       <li><b>组末批改</b>全组答完再提交，提交前可以检查和修改答案。</li>
       <li><b>复习</b>答错的题自动收进对应板块，重做答对后移出。标记题由你手动增删。统计按每题最近一次批改结果计算。同一板块里的重复题只计一次进度，各组分别计分。</li>
@@ -105,6 +183,7 @@ function createPractice(ui){
   }
   const cache=new Map();
   function fetchPart(part,answers){
+    if(part.theory)return ui.fetchData(part.theory,answers?'solutions':'paper');
     const f=part.file+(answers?'-answers':'');
     if(!cache.has(f))cache.set(f,fetch('./practice/'+f+'.json').then(r=>{
       if(!r.ok)throw Error('资料加载失败');return r.json();
@@ -143,8 +222,8 @@ function createPractice(ui){
     const total=rows.reduce((n,x)=>n+x.s.total,0),done=rows.reduce((n,x)=>n+x.done,0);
     const latest=rows.filter(x=>x.active).sort((a,b)=>b.active[1].time-a.active[1].time)[0];
     const cards=rows.map(({s,r,done,wrong,active})=>`
-      <article class="sp-card" style="--accent:${s.color}">
-        <div class="sp-card-heading">${symbol(s)}<div><h3>${s.name}${s.id==='reasoning'?'<span class="sp-badge">2027 新题</span>':s.id==='math'?'<span class="sp-badge">新增 20 套</span>':''}</h3><p>${s.desc}</p></div></div>
+      <article class="sp-card${s.id==='politics'?' sp-politics':''}" style="--accent:${s.color}">
+        <div class="sp-card-heading">${symbol(s)}<div><h3>${s.name}${s.id==='politics'?'<span class="sp-badge">不限时</span>':s.id==='reasoning'?'<span class="sp-badge">2027 新题</span>':s.id==='math'?'<span class="sp-badge">新增 20 套</span>':''}</h3><p>${s.desc}</p></div></div>
         <div class="sp-track-text"><span>已练 <b>${done}</b> / ${s.total} 题</span><span>${s.groups.length} 组</span></div>
         <div class="sp-track"><i style="width:${100*done/s.total}%"></i></div>
         <div class="sp-card-actions">
@@ -154,7 +233,7 @@ function createPractice(ui){
         </div>
       </article>`).join('');
     page('专项训练',`<section class="hero sp-hero"><div class="hero-text">
-      <h1>专项训练</h1><div class="features"><span>${icon('grid')}6 个板块</span><i></i><span>${icon('book')}共 ${total} 题</span><i></i><span>${icon('circle')}已练 ${done} 题</span></div>
+      <h1>专项训练</h1><div class="features"><span>${icon('grid')}${subjects.length} 个板块</span><i></i><span>${icon('book')}共 ${total} 题</span><i></i><span>${icon('circle')}已练 ${done} 题</span></div>
     </div></section>
     <div class="section-title"><h2>选择板块 <small>共 ${subjects.reduce((n,s)=>n+s.groups.length,0)} 组</small></h2>
      ${latest?btn('p:resume:'+latest.s.id+':'+latest.active[0],icon('history',16)+'继续'+latest.s.name+' · '+setName(latest.active[0],latest.s),'link sp-resume'):''}
@@ -168,17 +247,19 @@ function createPractice(ui){
     const {done,correct,wrong}=stats(rec);
     const list=collection(),tabs=kinds();
     const collections=seriesFor(id);
-    const switcher=!collections.length?'':`<div class="sp-series" role="group" aria-label="选择${name}资料">${collections.map(({id,name})=>{
+    const switcher=!collections.length?'':`<div class="sp-series" role="group" aria-label="选择${name}${id==='politics'?'专题':'资料'}">${collections.map(({id,name})=>{
       const sets=subject.groups.filter(g=>g.source===id),n=sets.reduce((sum,g)=>sum+g.ids.length,0);
-      return btn('p:series:'+id,'<b>'+name+'</b><span>'+sets.length+(isPaper(id)?' 套':' 组')+' · '+n+' 题</span>','','aria-pressed="'+(source===id)+'"');
+      const practised=subject.id==='politics'?sets.reduce((sum,g)=>sum+g.ids.filter(i=>rec.last[i]).length,0):0;
+      const detail=practised?'已练 '+practised+' / '+n+' 题':sets.length+(isPaper(id)?' 套':' 组')+' · '+n+' 题';
+      return btn('p:series:'+id,'<b>'+name+'</b><span>'+detail+'</span>','','aria-pressed="'+(source===id)+'"');
     }).join('')}</div>`;
     const filters=tabs.length>2?`<div class="sp-tabs">${tabs.map((t,i)=>btn('p:filter:'+i,t||'全部',filter===t?'chosen':'')).join('')}</div>`:'';
     const selected=list.filter(g=>!filter||filter===g.kind);
-    const groups=selected.map(({number,order,kind,title,ids,label})=>{
+    const groups=selected.map(({number,order,kind,title,ids,label,subtitle})=>{
       const r=rec.sets[number],n=ids.length;
       const state=r?.done?'答对 '+r.ok.filter(Boolean).length+' / '+n+' 题':
         !r?n+' 题':r.mode==='step'?'已确认 '+r.ok.filter(x=>x!==null).length+' / '+n:'已答 '+r.a.filter(Boolean).length+' / '+n;
-      const desc=source==='sprint'?kind+' · 冲刺第 '+order+' 组':source==='papers'?'图形 10 题 · 类比 5 题 · 逻辑 20 题':
+      const desc=subtitle?subtitle+(r?' · '+feedbackName(r.mode):''):source==='sprint'?kind+' · 冲刺第 '+order+' 组':source==='papers'?'图形 10 题 · 类比 5 题 · 逻辑 20 题':
         source==='course'?'数字推理 5 题 · 数学运算 10 题':source==='extra'?'原题本第 8–15 题 · 答案另行推算':
         label+'　'+(r?feedbackName(r.mode):'第 '+(ids[0]+1)+'–'+(ids[n-1]+1)+' 题');
       return `<div class="sp-row"><span class="sp-index">${serial(order)}</span>
@@ -195,8 +276,8 @@ function createPractice(ui){
         return btn('p:pool:'+id+':'+k,icon(i?'star':'refresh',16)+(run&&!run.done?'继续'+(i?'标记练习':'错题重练'):labels[k]+' '+n),'plain',n||run&&!run.done?'':'disabled');
       }).join('')}</div></section>
       ${switcher}
-      <div class="section-title"><h2>${isPaper(source)?'选择套卷':'选择分组'} <small>共 ${selected.length} ${isPaper(source)?'套':'组'}</small></h2>${modes()}</div>
-      <p class="sp-hint">${feedback()==='step'?'每题确认后查看解析':'答完本组后统一提交批改'}，已开始的练习保留原方式。</p>
+      <div class="section-title"><h2>${id==='politics'?'选择考点':isPaper(source)?'选择套卷':'选择分组'} <small>共 ${selected.length} ${isPaper(source)?'套':'组'}</small></h2>${modes()}</div>
+      <p class="sp-hint">${id==='politics'?'不限时，解析附课件页码。':''}${feedback()==='step'?'每题确认后查看解析':'答完本组后统一提交批改'}，已开始的练习保留原方式。</p>
       ${filters}<section class="paper-box sp-sets">${groups}</section>
       ${source==='course'?'<p class="sp-hint sp-shared">组卷八、组卷十各有 1 题与其他练习重复。进度只计一次，各套分别计分。</p>':''}
       ${id==='reasoning'&&source!=='base'?'<p class="sp-hint sp-shared">冲刺和套卷有 1 道相同的题目，进度只计一次，各组分别计分。</p>':''}`);
@@ -348,7 +429,7 @@ function createPractice(ui){
         const k=ABCD[j],text='<span>'+k+'.</span><span>'+para(o)+'</span>';
         return locked?'<div class="choice '+(k===a.key?'correct':k===set.a[i]?'incorrect':'')+'">'+text+'</div>':btn('p:pick:'+k,text,'choice');
       }).join('')}</div>
-      ${locked?`<article class="analysis"><div class="analysis-heading"><b>${icon('book',18)}答案解析</b><span>${a.authored?'补写解析':a.adapted?'据资料整理':'资料解析'}</span></div>
+      ${locked?`<article class="analysis"><div class="analysis-heading"><b>${icon('book',18)}答案解析</b><span>${a.pages?'课件第 '+esc(a.pages)+' 页':a.authored?'补写解析':a.adapted?'据资料整理':'资料解析'}</span></div>
         <div class="keyline">参考答案 <strong>${a.key}</strong>　你的答案 <strong class="${status(i)}">${set.a[i]}</strong></div>
         ${a.dispute?'<div class="note">原资料存在争议，按配套答案批改，建议复核。</div>':''}
         <div class="reason">${explanation(a)}</div>${picture(a.image,'sol','解析配图，点击放大')}</article>`:''}`;
@@ -415,7 +496,7 @@ function createPractice(ui){
       </section>
       <div class="section-title"><h2>答题情况 <small>点题号看解析</small></h2></div>
       <div class="paper-box sp-results">${items}</div>
-      <div class="sp-complete">${btn('p:again:'+group,icon('refresh',16)+'再练一遍','plain')}${hasNext?btn('p:start:'+(Number(group)+1),(isPaper(source)?'下一套 ':'下一组 ')+icon('next',16),'primary'):btn('practice','其他板块','primary')}</div>`);
+      <div class="sp-complete">${btn('p:again:'+group,icon('refresh',16)+'再练一遍','plain')}${hasNext?btn('p:start:'+(Number(group)+1),(isPaper(source)?'下一套 ':'下一组 ')+icon('next',16),'primary'):subject.id==='politics'?btn('p:back','选择其他考点','primary'):btn('practice','其他板块','primary')}</div>`);
   }
   function action(code){
     const [,act,value,arg]=code.split(':');

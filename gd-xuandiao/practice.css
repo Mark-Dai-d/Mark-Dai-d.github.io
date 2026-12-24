@@ -138,3 +138,17 @@
 }
 
 @media(max-width:390px){.sp-body .ring strong{font-size:22px}}
+
+.sp-politics{grid-column:1/-1}
+.sp-politics .sp-badge{background:#fff0ee;color:#b83b39}
+@media(min-width:681px){
+ .sp-politics{display:grid;grid-template-columns:1fr auto;column-gap:24px;align-items:center}
+ .sp-politics .sp-card-actions{grid-column:2;grid-row:1/4;margin:0;gap:20px}
+}
+@media(min-width:980px){
+ .sp-politics{grid-template-columns:minmax(0,1.5fr) minmax(170px,1fr) auto;column-gap:36px}
+ .sp-politics .sp-card-heading{grid-row:1/3}
+ .sp-politics .sp-track-text{margin:0;align-self:end}
+ .sp-politics .sp-track{align-self:start;margin-top:8px}
+ .sp-politics .sp-card-actions{grid-column:3;grid-row:1/3}
+}
