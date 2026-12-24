@@ -121,9 +121,15 @@ function persist(){
   runs=[run,...prev.filter(r=>r.id!==run.id)].sort((a,b)=>b.start-a.start).slice(0,60);
   write('runs',runs);return true;
 }
+// Older saved theory attempts can still carry a deadline. Only past papers expire.
+const due = (r,now=Date.now()) => !r.submitted && !theory[r.year] && now>=r.end;
+const elapsedLabel = (r,separator='　') => r.end==null ? '' : separator+'用时 '+clock(r.submitted-r.start);
 function expire(){
   runs=read('runs',runs);let updated=false;
-  for(const r of runs)if(!r.submitted&&Date.now()>=r.end){r.submitted=r.end;r.auto=true;updated=true}
+  for(const r of runs){
+    if(!r.submitted && theory[r.year] && r.end!=null){delete r.end;updated=true}
+    if(due(r)){r.submitted=r.end;r.auto=true;updated=true}
+  }
   if(updated)write('runs',runs);
 }
 const answered=r=>r.answers.filter(Boolean).length;
@@ -135,9 +141,9 @@ function popup(title,body,actions='',cls=''){
 function close(){if(modal.open)modal.close()}
 function help(){
   popup('考试须知',`<ol class="rules">
-    <li><b>选择整卷</b>每套试卷含 100 道单选题，模拟时长统一为 90 分钟。开始后持续计时，刷新或切换页面不会暂停。</li>
+    <li><b>选择整卷</b>每卷含 100 道单选题。政治理论卷不限时，可分次作答，需手动交卷。历年真题限时 90 分钟，中途离开仍继续计时，到时自动交卷。</li>
     <li><b>选择答案</b>点击题目选项或下方 A–D 作答，再次选择可取消。点题号可跳转，星标用于稍后检查。配图可点击放大。</li>
-    <li><b>整卷交卷</b>手动交卷前可检查未答题，到时自动交卷。交卷后可按题型查看得分，逐题核对答案和解析。</li>
+    <li><b>整卷交卷</b>手动交卷前可检查未答题。交卷后可按题型查看得分，逐题核对答案和解析。</li>
     <li><b>计分说明</b>每题 1 分，未答 0 分。历年真题按回忆卷整理，部分解析为补写。政治理论模拟卷依据课件编写，时政和数据以课件所述时期为准。</li>
     <li><b>记录保存在本机</b>同一浏览器保留最近 60 次考试，清除网站数据后记录将丢失。请勿同时在多个标签页作答。</li>
    </ol><div class="shortcuts">${icon('keyboard')} A–D 作答　← → 切题　M 标记</div>`,btn('close','我知道了','primary'));
@@ -178,7 +184,7 @@ function home(tab='home'){
   root.innerHTML=shell(tab)+`<main class="wrap lobby-body">${gradient}
     ${tab==='home'?`<section class="hero"><div class="hero-text">
       <h1>${politics?'政治理论模拟卷':'广东选调历年真题'}</h1>
-      <div class="features"><span>${icon('exam')}每卷 100 题</span><i></i><span>${icon('time')}限时 90 分钟</span><i></i><span>${icon('circle')}交卷看解析</span></div>
+      <div class="features"><span>${icon('exam')}每卷 100 题</span><i></i><span>${icon('time')}${politics?'不限时':'限时 90 分钟'}</span><i></i><span>${icon('circle')}交卷看解析</span></div>
     </div></section>
     <section class="paper-list"><div class="section-title catalog-bar">
       <div class="catalog-switch" role="group" aria-label="选择试卷类别">${catalogButton(false)}${catalogButton(true)}</div>
@@ -192,7 +198,7 @@ function home(tab='home'){
 function historyPanel(){
   return `<div class="section-title"><h2>考试记录 <small>共 ${runs.length} 次</small></h2>${btn('home',icon('back',16)+'返回试卷中心','link')}</div>
     <section class="paper-box history">${runs.length?runs.map(r=>`<div class="paper-row">${docIcon()}<div class="paper-desc"><h3>${label(r.year)}</h3>
-    <p>${stamp(r.start)}　${r.submitted?(r.auto?'到时交卷':'主动交卷')+'　用时 '+clock(r.submitted-r.start):'已答 '+answered(r)+' / 100'}</p></div>
+    <p>${stamp(r.start)}　${r.submitted?(r.auto?'到时交卷':'主动交卷')+elapsedLabel(r):'已答 '+answered(r)+' / 100'}</p></div>
     <div class="history-score">${r.submitted?(r.score!=null?r.score+' 分':'已交卷'):'进行中'}</div>
     ${r.submitted?btn('report:'+r.id,'查看报告','plain'):btn('resume:'+r.id,'继续考试','primary')}</div>`).join(''):`<div class="empty">${icon('history',44)}<h3>还没有考试记录</h3><p>完成整卷考试后，可以在这里回看成绩和解析。</p>${btn('home','选择试卷','primary')}</div>`}</section>`;
 }
@@ -200,8 +206,8 @@ function choose(y){
   expire();
   const old=runs.find(r=>r.year===y&&!r.submitted);
   if(old)return start(y,old);
-  popup('确认开始考试',`<div class="chosen">${icon('exam',25)}<div><strong>${theory[y]?label(y):y+' 年广东选调生 · '+title(y)}</strong><p>100 道单选题　 /　90 分钟</p></div></div>
-    <p class="warning">开始后将持续计时，离开页面不会暂停。到时自动交卷，交卷后查看成绩和逐题解析。</p>
+  popup('确认开始考试',`<div class="chosen">${icon('exam',25)}<div><strong>${theory[y]?label(y):y+' 年广东选调生 · '+title(y)}</strong><p>100 道单选题　 /　${theory[y]?'不限时':'90 分钟'}</p></div></div>
+    <p class="warning">${theory[y]?(local?'进度保存在当前浏览器，可随时离开并继续作答。':'当前浏览器无法保存进度，请保持本页开启。')+'手动交卷后查看成绩和逐题解析。':'开始后将持续计时，离开页面不会暂停。到时自动交卷，交卷后查看成绩和逐题解析。'}</p>
     <p class="muted">${theory[y]?'依据《2027 广东省考政治理论全梳理》编写。请看清“正确”或“不正确”的要求，每题仅选一项。时政与数据按课件所述时期作答。':y===2026?'本卷按网络整理版的参考答案计分，逐题解析为补写。交卷后可单独复核争议题。':'本卷按回忆版整理，补编内容会在题目中标明。'}</p>`,btn('close','取消','plain')+btn('begin:'+y,'开始答题 '+icon('arrow',17),'primary'));
 }
 async function start(y,old){
@@ -214,7 +220,7 @@ async function start(y,old){
     let last=old?runs.find(r=>r.id===old.id):runs.find(r=>r.year===y&&!r.submitted);
     if(last?.submitted)return report(last);
     const now=Date.now();
-    run=last||{year:y,id:String(now),start:now,end:now+duration,answers:Array(100).fill(''),flags:[],current:0};
+    run=last||{year:y,id:String(now),start:now,end:theory[y]?undefined:now+duration,answers:Array(100).fill(''),flags:[],current:0};
     paper=bank;sol=null;index=run.current;filter='all';mode='exam';
     if(persist())workspace();
   }catch(err){fail(err,old?'resume:'+old.id:'choose:'+y)}
@@ -230,25 +236,26 @@ function fail(err,retry){
 function isReview(){return mode==='review'}
 function timedOut(){
   if(mode!=='exam')return true;
-  if(Date.now()>=run.end){finish(true);return true}
+  if(due(run)){finish();return true}
   return false;
 }
 function tick(){
   if(mode==='exam'){
-    if(timedOut())return;
+    if(theory[run.year]||timedOut())return;
     const el=$('#clock');if(!el)return;
     el.textContent=clock(run.end-Date.now());el.classList.toggle('urgent',run.end-Date.now()<=300000);
-  }else if((mode==='home'||mode==='history')&&runs.some(r=>!r.submitted&&r.end<=Date.now())&&!modal.open)home(mode);
+  }else if((mode==='home'||mode==='history')&&runs.some(r=>due(r))&&!modal.open)home(mode);
 }
 function workspace(){
   const rev=isReview();
+  const timer=rev||theory[run.year]?'':`<div class="clock-wrap"><span>剩余时间</span><b id="clock">${clock(run.end-Date.now())}</b></div>`;
   document.body.className='in-test';
   document.title=(theory[run.year]?series(run.year):run.year+' 广东选调')+' · '+(rev?'答案解析':'模拟考试');
   root.innerHTML=`<main class="desk ${rev?'review':''}" data-tone="${prefs.tone}">
    <div class="desk-top">
      <div class="candidate"><img src="avatar.svg" alt=""><div><strong>${esc(prefs.name)}</strong><span>机位号　001</span></div></div>
      <div class="exam-name"><b>${heading(run.year)}</b><b class="short-title">${theory[run.year]?series(run.year):run.year+' 年广东选调生笔试'}</b><span>${title(run.year)}${rev?' · 答案解析':''}</span></div>
-     <div class="desk-actions">${rev?btn('back-report',icon('back',16)+'成绩报告','submit white'):`<div class="clock-wrap"><span>剩余时间</span><b id="clock">${clock(run.end-Date.now())}</b></div>${btn('hand','交卷','submit')}`}</div>
+     <div class="desk-actions">${rev?btn('back-report',icon('back',16)+'成绩报告','submit white'):timer+btn('hand','交卷','submit')}</div>
    </div>
    <div class="desk-body">
     <aside id="side" aria-label="答题卡"></aside>
@@ -385,9 +392,9 @@ function askHand(){
     ${run.flags.length?'<div class="jump-row">标记题号<div>'+[...run.flags].sort((a,b)=>a-b).map(i=>btn('check:'+i,i+1,'jump')).join('')+'</div></div>':''}
     <p class="muted">提交后无法修改答案，未作答的题目按 0 分计算。</p>`,btn('close','继续检查','plain')+btn('confirm','确认交卷','primary orange-btn'));
 }
-function finish(auto=false){
+function finish(){
   if(mode!=='exam')return;
-  close();const now=Date.now();run.auto=auto||now>=run.end;run.submitted=run.auto?run.end:Math.max(run.start,now);
+  close();const now=Date.now();run.auto=due(run,now);run.submitted=run.auto?run.end:Math.max(run.start,now);
   persist();report(run);
 }
 function stat(indices){
@@ -411,7 +418,7 @@ async function report(r){
      <div class="section-title report-title"><h2>${label(r.year)} <small>成绩报告</small></h2>${btn('home',icon('back',16)+'试卷中心','link')}</div>
      <section class="result-box">
       <div class="ring" style="--score:${all.right}%"><strong>${all.right}</strong><span>模拟得分</span></div>
-      <div class="result-main"><h3>${run.auto?'考试时间已到，已自动交卷':'已完成整卷考试'}</h3><p>${stamp(r.submitted)}　 ·　用时 ${clock(r.submitted-r.start)}</p>
+      <div class="result-main"><h3>${run.auto?'考试时间已到，已自动交卷':'已完成整卷考试'}</h3><p>${stamp(r.submitted)}${elapsedLabel(r,'　 ·　')}</p>
        <div class="stats"><div><b>${all.right}</b>答对</div><div><b>${all.wrong}</b>答错</div><div><b>${all.blank}</b>未答</div><div><b>${run.flags.length}</b>标记</div></div></div>
       <div class="report-actions">${action('all','全部解析 '+icon('arrow',16),'primary')}${action('wrong','查看错题')}${action('blank','查看未答')}${action('marked','查看标记')}</div>
      </section>
@@ -439,7 +446,7 @@ function settings(){
     <div class="pref"><b>题面颜色</b><div>${[['green','护眼绿'],['white','白色'],['beige','暖黄']].map(([k,label])=>btn('tone:'+k,label,'swatch '+k,'aria-pressed="'+(prefs.tone===k)+'"')).join('')}</div></div>
     ${document.fullscreenEnabled?'<div class="pref"><b>全屏模式</b>'+btn('full',icon(document.fullscreenElement?'shrink':'full')+(document.fullscreenElement?'退出全屏':'进入全屏'),'link')+'</div>':''}
     <div class="shortcuts">${icon('keyboard')}${isReview()?'← → 切换题目':'A–D 作答　← → 切题　M 标记'}</div>
-    ${isReview()||mode==='practice'?'':'<p class="muted">返回试卷中心后，计时仍将继续，到时自动交卷。</p>'}`,
+    ${isReview()||mode==='practice'?'':theory[run.year]?'<p class="muted">'+(local?'本卷不限时。返回试卷中心后，可在当前浏览器继续作答。':'本卷不限时。当前浏览器无法保存进度，请保持本页开启。')+'</p>':'<p class="muted">返回试卷中心后，计时仍将继续，到时自动交卷。</p>'}`,
     (mode==='practice'?btn('practice',icon('grid',16)+'专项训练','plain'):btn('home',icon('home',16)+'试卷中心','plain'))+btn('close',isReview()?'继续查看':'继续答题','primary'));
 }
 function viewImage(el){
@@ -477,7 +484,7 @@ function dispatch(action,el){
     case 'check':close();navigate(+value);break;
     case 'go':navigate(+value);break;
     case 'hand':askHand();break;
-    case 'confirm':finish(false);break;
+    case 'confirm':finish();break;
     case 'settings':settings();break;
     case 'show-side':$('.desk-body').classList.add('open');$('#side .current')?.focus();break;
     case 'hide-side':$('.desk-body').classList.remove('open');break;
