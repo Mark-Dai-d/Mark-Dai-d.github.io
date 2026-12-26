@@ -20,7 +20,7 @@
 .sp-mini:disabled{opacity:1;color:#8190a3}
 .sp-mini:hover:not(:disabled){color:var(--primary)}
 .sp-start{height:36px;margin-left:auto;gap:5px;padding:0 12px}
-.sp-breadcrumb{margin-bottom:16px}
+.sp-breadcrumb{margin-bottom:16px;display:flex;align-items:center;justify-content:space-between}
 .sp-topic-head{padding:24px 28px;justify-content:space-between;gap:15px}
 .sp-topic-head h1{font-size:22px}
 .sp-tools{gap:12px}

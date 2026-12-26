@@ -75,32 +75,13 @@ function createPractice(ui){
       ['广东时政','区域联动、县域经济与绿色转型',[300,299,298]]
     ]}
   ];
-  // Both views use the same 150 rows after the 50 original exercises.
-  // A reference such as 2616 is question 16 from the 2026 paper.
-  const verbalSeries=[series[0],{id:'past',name:'真题 · 按年份'},{id:'skills',name:'真题 · 按题型'}];
-  const verbalYears=[[2026,16,30],[2025,16,30],[2024,16,30],[2023,41,75],[2022,51,85],[2021,41,75]];
-  const verbalSkills=[
-    ["逻辑填空","单空填词（一）",[2616,2617,2519,2416,2419,2344,2345,2346]],
-    ["逻辑填空","单空填词（二）",[2347,2348,2251,2252,2141,2142,2143]],
-    ["逻辑填空","双空填词（一）",[2618,2619,2620,2516,2517,2518,2520,2417,2418]],
-    ["逻辑填空","双空填词（二）",[2341,2343,2349,2350,2351,2352,2353,2354,2355]],
-    ["逻辑填空","双空填词（三）",[2253,2254,2255,2258,2259,2260,2264,2265]],
-    ["逻辑填空","双空填词（四）",[2144,2145,2146,2147,2148,2149,2150,2151,2152,2153]],
-    ["逻辑填空","三空与四空填词",[2420,2342,2356,2256,2257,2261]],
-    ["逻辑填空","三空填词",[2262,2263,2266,2154,2155]],
-    ["片段阅读","主旨概括（一）",[2621,2622,2628,2525,2425,2428,2359,2365,2367]],
-    ["片段阅读","主旨概括（二）",[2372,2275,2156,2157,2158,2162,2166,2172]],
-    ["片段阅读","意图判断（一）",[2624,2625,2627,2629,2523,2526,2527,2530]],
-    ["片段阅读","意图判断（二）",[2361,2362,2363,2368,2370,2375,2267,2273,2274]],
-    ["片段阅读","意图判断（三）",[2278,2279,2281,2282,2161,2164,2165,2167,2171]],
-    ["片段阅读","细节判断（一）",[2529,2422,2427,2429,2364,2371,2373,2374]],
-    ["片段阅读","细节判断（二）",[2269,2271,2272,2276,2159,2168,2169,2173,2175]],
-    ["片段阅读","词句理解与标题选择",[2630,2522,2426,2358,2366,2369,2268,2270,2277,2280]],
-    ["语句表达","语句排序",[2626,2528,2430,2283,2285,2170,2174]],
-    ["语句表达","语句填空",[2421,2424,2357,2284,2160,2163]],
-    ["语句表达","下文与文意推断",[2623,2521,2524,2423,2360]]
+  // Frozen indices in verbal-past.json keep numbering stable across sessions.
+  const mixedVerbal=[
+    ['逻辑填空','根据上下文选择最恰当的词语',[118,84,59,19,126,89,58,30,1,51,81,125,83,56,115,0,33,52,82,121,18,93,45,119,60,95,129,15,92,46,117,4,32,53,80,124,87,49,120,86,57,34,2,123,94,55,17,128,48,90,127,85,47,31,16,3,116,88,54,122,91,50]],
+    ['片段阅读','把握文段主旨、作者意图和关键信息',[75,147,100,5,25,77,97,149,39,65,96,145,6,70,136,109,28,41,71,111,146,67,14,106,142,21,69,140,107,8,43,62,104,131,29,68,108,130,9,78,36,101,139,79,26,141,98,66,13,99,132,72,40,103,135,22,74,12,76,133,105,42,110,73,138,11,24,102,143,63]],
+    ['语句表达','判断语句顺序、补全语句或推断下文',[7,38,137,61,20,112,35,134,27,114,144,37,64,10,23,113,148,44]],
   ];
-  const seriesFor=id=>id==='verbal'?verbalSeries:id==='politics'?politics:id==='math'?mathSeries:id==='reasoning'?series:[];
+  const seriesFor=id=>id==='politics'?politics:id==='math'?mathSeries:id==='reasoning'?series:[];
   const isPaper=id=>id==='papers'||id==='course';
   function makeSubject([id,name,desc,color,path,titles]){
     const groups=[],parts=[];
@@ -121,20 +102,11 @@ function createPractice(ui){
     parts.push({file:id,offset:0,size:baseCount});
     let total=baseCount;
     if(id==='verbal'){
-      const byRef=new Map();
-      for(const [i,[year,first,last]] of verbalYears.entries()){
-        const ids=range(total,last-first+1);
-        ids.forEach((id,j)=>byRef.set((year%100)*100+first+j,id));
-        add('past',i+1,year+' 年广东选调','历年真题',ids,year+' 年真题','原卷第 '+first+'–'+last+' 题');
-        total+=ids.length;
+      for(const [i,[kind,hint,indices]] of mixedVerbal.entries()){
+        add('mixed',i+1,kind,kind,indices.map(j=>j+baseCount),kind,hint);
+        total+=indices.length;
       }
-      for(const [i,[kind,title,refs]] of verbalSkills.entries()){
-        const ids=refs.map(ref=>byRef.get(ref));
-        const years=[...new Set(refs.map(ref=>2000+Math.floor(ref/100)))];
-        const span=years.length===1?years[0]:Math.min(...years)+'–'+Math.max(...years);
-        add('skills',i+1,title,kind,ids,title,kind+' · '+span+' 年真题');
-      }
-      parts.push({file:'verbal-past',offset:baseCount,size:byRef.size});
+      parts.push({file:'verbal-past',offset:baseCount,size:total-baseCount});
     }
     if(id==='reasoning'){
       // Keep the original IDs, group numbers and local progress stable.
@@ -195,8 +167,50 @@ function createPractice(ui){
       ['进出口与区域经济','外贸与农业生产','交通与网购','消费与研发投入']]
   ].map(makeSubject);
   const find=id=>subjects.find(s=>s.id===id);
-  const storeKey=s=>'practice.'+s.id;
-  const records=s=>read(storeKey(s),{last:{},stars:[],sets:{}});
+  const storeKey=s=>'practice.'+s.id+(s.id==='verbal'?'.mixed':'');
+  // Import the previous year and lesson attempts once. Their group numbers
+  // overlapped the new ones, so leave the original browser record intact.
+  function importVerbal(s,old){
+    const sets={},attempts=[];
+    for(const [key,run] of Object.entries(old.sets)){
+      if(Number(key)>5)attempts.push(run);
+      else sets[key]=run;
+    }
+    attempts.sort((a,b)=>a.time-b.time);
+    for(const g of s.groups.filter(g=>g.source==='mixed')){
+      const ids=g.ids,a=ids.map(()=>''),ok=ids.map(()=>null);
+      let time=0,mode='step',cursor=-1;
+      for(const run of attempts){
+        run.ids.forEach((id,j)=>{
+          const pos=ids.indexOf(id);
+          if(pos<0)return;
+          if(run.a[j]){
+            a[pos]=run.a[j];ok[pos]=run.ok[j];
+            time=run.time;mode=run.mode;
+          }
+          if(!run.done&&j===run.i){cursor=pos;time=run.time;mode=run.mode}
+        });
+      }
+      if(!a.some(Boolean)&&cursor<0)continue;
+      const next=ok.indexOf(null),done=next===-1;
+      // Already confirmed answers stay locked while unfinished questions remain editable.
+      if(ok.some(v=>v!==null))mode='step';
+      const i=done?0:cursor>=0&&ok[cursor]===null?cursor:next;
+      sets[g.number]={ids,mode,i,a,ok,done,time};
+    }
+    return {...old,sets};
+  }
+  function records(s){
+    const key=storeKey(s),current=read(key,null);
+    if(current)return current;
+    const old=s.id==='verbal'&&read('practice.verbal',null);
+    if(old){
+      const next=importVerbal(s,old);
+      write(key,next);
+      return next;
+    }
+    return {last:{},stars:[],sets:{}};
+  }
   const feedback=()=>read('practice.mode','step')==='batch'?'batch':'step';
   const feedbackName=m=>m==='batch'?'组末批改':'逐题解析';
   const rate=(n,t)=>t?Math.round(100*n/t)+'%':'—';
@@ -215,8 +229,7 @@ function createPractice(ui){
   function help(){
     popup('专项训练说明',`<ol class="rules">
       <li><b>分组练习</b>基础练习每组 10 题，判断冲刺分为 13 节，判断套卷每套 35 题。数量关系通关课每套 15 题，另有 8 道补充题。所有练习不限时。训练进度和模考记录分开保存。</li>
-      <li><b>言语理解</b>2021—2026 年的 150 道广东选调真题可按年份或题型练习。两种练法分别保存作答，已练题数、正确率、错题和标记共用。题号按原卷标注，部分解析为补写。</li>
-      <li><b>政治理论</b>从六个专题中选择考点练习。题目依据《2027 广东省考政治理论全梳理》编写，解析附课件页码。原政治理论整卷仍可在「考试记录」中继续作答或查看报告。</li>
+      <li><b>言语理解</b>历年真题混排，选择逻辑填空、片段阅读或语句表达即可连续练习。可随时返回并续练。另有 50 道基础练习。</li>
       <li><b>逐题解析</b>选择后点「确认答案」立即看解析。确认前可以改选，确认后本次答案锁定。</li>
       <li><b>组末批改</b>全组答完再提交，提交前可以检查和修改答案。</li>
       <li><b>复习</b>答错的题自动收进对应板块，重做答对后移出。标记题由你手动增删。统计按每题最近一次批改结果计算。同一板块里的重复题只计一次进度，各组分别计分。</li>
@@ -253,6 +266,22 @@ function createPractice(ui){
   function point(path=''){
     history.replaceState(null,'','#practice'+(path?'/'+path:''));
   }
+  // Give the three mixed sets their own URLs, separate from old numeric links.
+  function setPath(){
+    const mixed=subject.groups[group-1]?.source==='mixed';
+    return subject.id+'/'+(mixed?'type-':'')+group;
+  }
+  function route(id,g,screen){
+    if(id==='verbal'){
+      if(/^type-[678]$/.test(g))g=g.slice(5);
+      else if(/^\d+$/.test(g)&&Number(g)>5){
+        const old=read('practice.verbal',null)?.sets?.[g];
+        const question=old?.ids[old.i];
+        g=find(id).groups.find(x=>x.source==='mixed'&&x.ids.includes(question))?.number;
+      }
+    }
+    open(id,g,screen);
+  }
   function page(title,content){
     document.body.className='lobby';document.title=title+' · 广东选调';
     root.innerHTML=shell('practice')+`<main class="wrap sp-body">${content}
@@ -266,7 +295,7 @@ function createPractice(ui){
     const cards=rows.map(({s,r,done,wrong,active})=>`
       <article class="sp-card${s.id==='politics'?' sp-politics':''}" style="--accent:${s.color}">
         <div class="sp-card-heading">${symbol(s)}<div><h3>${s.name}${s.id==='politics'?'<span class="sp-badge">不限时</span>':s.id==='verbal'?'<span class="sp-badge sp-verbal-badge">新增 150 道真题</span>':s.id==='reasoning'?'<span class="sp-badge">2027 新题</span>':s.id==='math'?'<span class="sp-badge">新增 20 套</span>':''}</h3><p>${s.desc}</p></div></div>
-        <div class="sp-track-text"><span>已练 <b>${done}</b> / ${s.total} 题</span><span>${s.groups.length} 组</span></div>
+        <div class="sp-track-text"><span>已练 <b>${done}</b> / ${s.total} 题</span><span>${s.id==='verbal'?'3 个题型':s.groups.length+' 组'}</span></div>
         <div class="sp-track"><i style="width:${100*done/s.total}%"></i></div>
         <div class="sp-card-actions">
         ${btn('p:pool:'+s.id+':wrong',icon('refresh',15)+'错题 '+wrong.length,'sp-mini',wrong.length||r.sets.wrong&&!r.sets.wrong.done?'':'disabled')}
@@ -288,7 +317,7 @@ function createPractice(ui){
     const {name,id,total}=subject;
     const {done,correct,wrong}=stats(rec);
     const list=collection(),tabs=kinds();
-    const pastVerbal=id==='verbal'&&source!=='base';
+    const mixed=source==='mixed';
     const collections=seriesFor(id);
     const switcher=!collections.length?'':`<div class="sp-series" role="group" aria-label="选择${name}${id==='politics'?'专题':'资料'}">${collections.map(({id,name})=>{
       const sets=subject.groups.filter(g=>g.source===id),n=sets.reduce((sum,g)=>sum+g.ids.length,0);
@@ -296,16 +325,14 @@ function createPractice(ui){
       const detail=practised?'已练 '+practised+' / '+n+' 题':sets.length+(isPaper(id)?' 套':' 组')+' · '+n+' 题';
       return btn('p:series:'+id,'<b>'+name+'</b><span>'+detail+'</span>','','aria-pressed="'+(source===id)+'"');
     }).join('')}</div>`;
-    const filters=tabs.length>2?`<div class="sp-tabs">${tabs.map((t,i)=>{
-      const count=source==='skills'?' '+list.reduce((n,g)=>n+(!t||g.kind===t?g.ids.length:0),0):'';
-      return btn('p:filter:'+i,(t||'全部')+count,filter===t?'chosen':'','aria-pressed="'+(filter===t)+'"');
-    }).join('')}</div>`:'';
+    const filters=!mixed&&tabs.length>2?`<div class="sp-tabs">${tabs.map((t,i)=>
+      btn('p:filter:'+i,t||'全部',filter===t?'chosen':'','aria-pressed="'+(filter===t)+'"')).join('')}</div>`:'';
+    const heading=mixed?'真题专项':id==='verbal'?'基础练习':id==='politics'?'选择考点':isPaper(source)?'选择套卷':'选择分组';
     const selected=list.filter(g=>!filter||filter===g.kind);
     const groups=selected.map(({number,order,kind,title,ids,label,subtitle})=>{
       const r=rec.sets[number],n=ids.length;
-      const seen=pastVerbal?ids.filter(i=>rec.last[i]).length:0;
       const state=r?.done?'答对 '+r.ok.filter(Boolean).length+' / '+n+' 题':
-        !r?(seen?'已练 '+seen+' / '+n+' 题':n+' 题'):r.mode==='step'?'已确认 '+r.ok.filter(x=>x!==null).length+' / '+n:'已答 '+r.a.filter(Boolean).length+' / '+n;
+        !r?n+' 题':r.mode==='step'?'已确认 '+r.ok.filter(x=>x!==null).length+' / '+n:'已答 '+r.a.filter(Boolean).length+' / '+n;
       const desc=subtitle?subtitle+(r?' · '+feedbackName(r.mode):''):source==='sprint'?kind+' · 冲刺第 '+order+' 组':source==='papers'?'图形 10 题 · 类比 5 题 · 逻辑 20 题':
         source==='course'?'数字推理 5 题 · 数学运算 10 题':source==='extra'?'原题本第 8–15 题 · 答案另行推算':
         label+'　'+(r?feedbackName(r.mode):'第 '+(ids[0]+1)+'–'+(ids[n-1]+1)+' 题');
@@ -315,7 +342,8 @@ function createPractice(ui){
         <div class="sp-row-actions">${r?.done?btn('p:again:'+number,'重练','link'):''}
         ${btn('p:start:'+number,(r?.done?'查看结果':r?'继续练习':'开始练习')+icon('arrow',16),r?.done?'plain':'primary')}</div></div>`;
     }).join('');
-    page(name,`<div class="sp-breadcrumb">${btn('practice',icon('back',17)+'全部板块','link')}</div>
+    const alternate=id!=='verbal'?'':mixed?btn('p:series:base','基础练习（50 题）'+icon('next',16),'link'):btn('p:series:mixed','返回真题专项'+icon('next',16),'link');
+    page(name,`<div class="sp-breadcrumb">${btn('practice',icon('back',17)+'全部板块','link')}${alternate}</div>
       <section class="sp-topic-head paper-box"><div class="sp-card-heading">${symbol(subject)}<div><h1>${name}</h1>
       <p>已练 ${done} / ${total} 题　正确率 ${rate(correct,done)}</p></div></div>
       <div class="sp-tools">${['wrong','star'].map((k,i)=>{
@@ -323,8 +351,8 @@ function createPractice(ui){
         return btn('p:pool:'+id+':'+k,icon(i?'star':'refresh',16)+(run&&!run.done?'继续'+(i?'标记练习':'错题重练'):labels[k]+' '+n),'plain',n||run&&!run.done?'':'disabled');
       }).join('')}</div></section>
       ${switcher}
-      <div class="section-title"><h2>${source==='past'?'选择年份':id==='politics'?'选择考点':isPaper(source)?'选择套卷':'选择分组'} <small>共 ${selected.length} ${isPaper(source)?'套':'组'}</small></h2>${modes()}</div>
-      <p class="sp-hint">${pastVerbal?'两种练法共用 150 道真题，进度只计一次。':id==='politics'?'不限时，解析附课件页码。':''}${feedback()==='step'?'每题确认后查看解析':'答完本组后统一提交批改'}${pastVerbal?'，不限时。':'，已开始的练习保留原方式。'}</p>
+      <div class="section-title"><h2>${heading} <small>共 ${mixed?list.reduce((n,g)=>n+g.ids.length,0)+' 题':selected.length+(isPaper(source)?' 套':' 组')}</small></h2>${modes()}</div>
+      <p class="sp-hint">${mixed?'不限时，随时可续练。':id==='politics'?'不限时，解析附课件页码。':''}${feedback()==='step'?'每题确认后查看解析':'答完本组后统一提交批改'}${mixed?'。':'，已开始的练习保留原方式。'}</p>
       ${filters}<section class="paper-box sp-sets">${groups}</section>
       ${source==='course'?'<p class="sp-hint sp-shared">组卷八、组卷十各有 1 题与其他练习重复。进度只计一次，各套分别计分。</p>':''}
       ${id==='reasoning'&&source!=='base'?'<p class="sp-hint sp-shared">冲刺和套卷有 1 道相同的题目，进度只计一次，各组分别计分。</p>':''}`);
@@ -340,16 +368,17 @@ function createPractice(ui){
     const n=ids.length;
     return {ids,mode:feedback(),i:0,a:Array(n).fill(''),ok:Array(n).fill(null),done:false,time:Date.now()};
   }
-  function open(id,g,screen,previousFilter=''){
+  function open(id,g,screen){
     token=ui.enter();busy=false;filter='';reviewOnly=false;
     subject=find(id);set=bank=keys=null;
     if(!subject){point();view='list';dashboard();return}
     rec=records(subject);
     const target=subject.groups[Number(g)-1];
-    source=target?.source||(seriesFor(id).some(s=>s.id===g)?g:'base');
-    if(source==='skills'&&kinds().includes(previousFilter))filter=previousFilter;
+    const defaultSource=id==='verbal'?'mixed':'base';
+    const section=(id==='verbal'&&g==='base')||seriesFor(id).some(s=>s.id===g);
+    source=target?.source||(section?g:defaultSource);
     if(!validSet(subject,g)||!rec.sets[g]){
-      point(subject.id+(source==='base'?'':'/'+source));view='topic';topic();return;
+      point(subject.id+(source===defaultSource?'':'/'+source));view='topic';topic();return;
     }
     group=g;set=rec.sets[group];
     if(set.done&&screen!=='review')summary();else loadSet();
@@ -361,7 +390,7 @@ function createPractice(ui){
       if(!ids&&!/^\d+$/.test(g))return;
       rec.sets[g]=fresh(g,ids||subject.groups[g-1].ids);write(storeKey(subject),rec);
     }
-    open(subject.id,g,'',filter);
+    open(subject.id,g);
   }
   function pool(id,g){
     const s=find(id),r=records(s);
@@ -373,7 +402,7 @@ function createPractice(ui){
   }
   async function loadSet(){
     const v=token;
-    point(subject.id+'/'+group+(set.done?'/review':''));
+    point(setPath()+(set.done?'/review':''));
     view='loading';document.body.className='lobby';
     root.innerHTML='<div class="loading"><b class="spinner"></b>正在加载练习…</div>';
     try{
@@ -389,7 +418,7 @@ function createPractice(ui){
   function areaName(id,i){
     const g=subject.groups[Number(group)-1];
     const q=bank.questions[id];
-    if(q.year&&subject.id==='verbal')return q.year+' 年原卷第 '+q.number+' 题';
+    if(subject.id==='verbal'&&q.kind)return q.kind;
     if(g?.source==='course')return i<5?'数字推理':'数学运算';
     if(g?.source==='papers')return i<10?'图形推理':i<15?'类比推理':'逻辑判断';
     if(g)return g.title;
@@ -408,7 +437,7 @@ function createPractice(ui){
     document.title=subject.name+' · '+setName(group)+' · 专项训练';
     root.innerHTML=`<main class="desk sp-desk">
       <div class="desk-top">
-        ${btn('p:back',icon('back')+'返回分组','sp-exit')}
+        ${btn('p:back',icon('back')+(source==='mixed'?'返回题型':'返回分组'),'sp-exit')}
         <div class="exam-name"><b>${subject.name} · ${setName(group)}</b><b class="short-title">${subject.name}</b><span>${set.done?'答案解析':feedbackName(set.mode)+' · 不限时'}</span></div>
         <div class="desk-actions">${btn(set.done?'p:summary':'p:finish',set.done?'本组结果':set.mode==='step'?'完成练习':'提交本组','submit'+(set.done?' white':''))}</div>
       </div>
@@ -428,10 +457,7 @@ function createPractice(ui){
     const progress=grade?set.ok.filter(x=>x!==null).length:count();
     const paper=subject.groups[group-1]?.source;
     const areas=paper==='course'?['数字推理','数学运算']:paper==='papers'?['图形推理','类比推理','逻辑判断']:null;
-    const sections=paper==='past'?
-      [['逻辑填空',indices.filter(j=>bank.questions[ids[j]].kind==='逻辑填空')],
-       ['阅读与表达',indices.filter(j=>bank.questions[ids[j]].kind!=='逻辑填空')]]:
-      areas?areas.map(name=>[name,indices.filter(j=>areaName(ids[j],j)===name)]):
+    const sections=areas?areas.map(name=>[name,indices.filter(j=>areaName(ids[j],j)===name)]):
       [[setName(group),indices]];
     side.innerHTML=`<div class="side-head"><strong>答题卡</strong><span>${progress} / ${n}</span>${ib('hide-side','x','收起答题卡','mobile-nav')}</div>
       <div class="mini-progress"><i style="width:${100*progress/n}%"></i></div>
@@ -466,7 +492,7 @@ function createPractice(ui){
     const id=set.ids[i],q=bank.questions[id],locked=set.ok[i]!==null,a=locked?keys[id]:null;
     $('#area-name').textContent=areaName(id,i);
     const hint=set.done?'查看题目与解析':set.mode==='step'?'选好后确认答案，即可查看解析。':'完成本组后统一批改，提交前可以修改。';
-    $('#instruction').textContent=(q.year&&q.kind?q.kind+'　':'')+hint;
+    $('#instruction').textContent=hint;
     const el=$('#material');
     el.hidden=!q.material;
     if(q.material&&el.dataset.key!==q.material){
@@ -528,7 +554,7 @@ function createPractice(ui){
       remember(r=>Object.assign(r.last,updated));
       if(all)summary();
       else{
-        if(set.done){point(subject.id+'/'+group+'/review');$('.desk-actions').innerHTML=btn('p:summary','本组结果','submit white')}
+        if(set.done){point(setPath()+'/review');$('.desk-actions').innerHTML=btn('p:summary','本组结果','submit white')}
         show(set.i,true);
       }
     }catch(e){
@@ -538,11 +564,11 @@ function createPractice(ui){
   }
   function summary(){
     if(!set.done)return;
-    view='summary';point(subject.id+'/'+group);
+    view='summary';point(setPath());
     const n=set.ids.length,hit=correct(),bad=n-hit,next=subject.groups[Number(group)];
-    const hasNext=next?.source===source&&(source!=='skills'||!filter||next.kind===filter);
+    const hasNext=next?.source===source;
     const items=set.ids.map((id,i)=>btn('p:see:'+i,i+1,'num '+status(i)+(rec.stars.includes(id)?' marked':''),'aria-label="第 '+(i+1)+' 题解析"')).join('');
-    page('练习结果',`<div class="section-title"><h2>${subject.name} · ${setName(group)}</h2>${btn('p:back',icon('back',16)+'返回分组','link')}</div>
+    page('练习结果',`<div class="section-title"><h2>${subject.name} · ${setName(group)}</h2>${btn('p:back',icon('back',16)+(source==='mixed'?'返回题型':'返回分组'),'link')}</div>
       <section class="result-box">
         <div class="ring" style="--score:${rate(hit,n)}"><strong>${rate(hit,n)}</strong><span>正确率</span></div>
         <div class="result-main"><h3>本组已完成</h3><p>${feedbackName(set.mode)}　共 ${n} 题</p>
@@ -551,12 +577,12 @@ function createPractice(ui){
       </section>
       <div class="section-title"><h2>答题情况 <small>点题号看解析</small></h2></div>
       <div class="paper-box sp-results">${items}</div>
-      <div class="sp-complete">${btn('p:again:'+group,icon('refresh',16)+'再练一遍','plain')}${hasNext?btn('p:start:'+(Number(group)+1),(isPaper(source)?'下一套 ':'下一组 ')+icon('next',16),'primary'):subject.id==='verbal'?btn('p:back','返回分组','primary'):subject.id==='politics'?btn('p:back','选择其他考点','primary'):btn('practice','其他板块','primary')}</div>`);
+      <div class="sp-complete">${btn('p:again:'+group,icon('refresh',16)+'再练一遍','plain')}${hasNext?btn('p:start:'+(Number(group)+1),(source==='mixed'?'下一题型 ':isPaper(source)?'下一套 ':'下一组 ')+icon('next',16),'primary'):subject.id==='verbal'?btn('p:back',source==='mixed'?'返回题型':'返回分组','primary'):subject.id==='politics'?btn('p:back','选择其他考点','primary'):btn('practice','其他板块','primary')}</div>`);
   }
   function action(code){
     const [,act,value,arg]=code.split(':');
-    if(act==='topic')return open(value,value==='verbal'?'past':undefined);
-    if(act==='back')return open(subject.id,source,'',filter);
+    if(act==='topic')return open(value);
+    if(act==='back')return open(subject.id,source);
     if(act==='series')return open(subject.id,value);
     if(act==='resume')return open(value,arg);
     if(act==='pool')return pool(value,arg);
@@ -600,5 +626,5 @@ function createPractice(ui){
     if(ABCD.includes(k))pick(k);
     if(k==='M')mark();
   }
-  return {open,action,help,keydown};
+  return {open:route,action,help,keydown};
 }
