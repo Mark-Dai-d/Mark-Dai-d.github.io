@@ -152,3 +152,5 @@
  .sp-politics .sp-track{align-self:start;margin-top:8px}
  .sp-politics .sp-card-actions{grid-column:3;grid-row:1/3}
 }
+
+.sp-badge.sp-verbal-badge{color:#087569;background:#e3f6f1}
